@@ -7,43 +7,36 @@ from typing import Dict, List, Optional, Sequence
 
 @dataclass(frozen=True)
 class KpiDef:
-    name: str                 # display name
-    kind: str                 # "sum" | "average" | "count" | "ratio" | "margin"
+    name: str
+    kind: str                 # sum | average | count | ratio | margin | variance | variance_pct | growth | distinct
     column: Optional[str] = None
     numerator: Optional[str] = None
     denominator: Optional[str] = None
+    actual: Optional[str] = None
+    budget: Optional[str] = None
     description: str = ""
 
 
-# Column names are logical names. The resolver maps them to actual shaped columns
-# (for example "Revenue" matches "Gross_Revenue" after a rename).
 CATALOG: Dict[str, KpiDef] = {
-    "total revenue": KpiDef("Total Revenue", "sum", column="revenue",
-                            description="Sum of revenue across all rows."),
-    "total cost": KpiDef("Total Cost", "sum", column="cost",
-                         description="Sum of cost across all rows."),
-    "total units": KpiDef("Total Units", "sum", column="units",
-                          description="Sum of units sold."),
-    "average units": KpiDef("Average Units", "average", column="units",
-                            description="Mean units per row."),
-    "row count": KpiDef("Row Count", "count", description="Number of rows in the table."),
-    "gross margin": KpiDef("Gross Margin", "margin", numerator="revenue", denominator="cost",
-                           description="(Revenue - Cost) / Revenue."),
-    "net margin": KpiDef("Net Margin", "margin", numerator="revenue", denominator="cost",
-                         description="(Revenue - Cost) / Revenue."),
+    "total revenue": KpiDef("Total Revenue", "sum", column="revenue", description="Sum of revenue across rows in the current filter context."),
+    "total cost": KpiDef("Total Cost", "sum", column="cost", description="Sum of cost across rows in the current filter context."),
+    "total units": KpiDef("Total Units", "sum", column="units", description="Sum of units sold."),
+    "average units": KpiDef("Average Units", "average", column="units", description="Mean units per row; blank values are ignored."),
+    "row count": KpiDef("Row Count", "count", description="Number of rows in the current filter context."),
+    "gross margin": KpiDef("Gross Margin", "margin", numerator="revenue", denominator="cost", description="(Revenue - Cost) / Revenue, blank when revenue is zero."),
+    "net margin": KpiDef("Net Margin", "margin", numerator="revenue", denominator="cost", description="Same formula as Gross Margin; use for net-after-overhead once overhead is in the table."),
+    "total actual": KpiDef("Total Actual", "sum", column="actual", description="Sum of actual results."),
+    "total budget": KpiDef("Total Budget", "sum", column="budget", description="Sum of budgeted amounts."),
+    "variance": KpiDef("Variance", "variance", actual="actual", budget="budget", description="Total actual minus total budget."),
+    "variance %": KpiDef("Variance %", "variance_pct", actual="actual", budget="budget", description="(Actual - Budget) / Budget, blank when budget is zero."),
+    "distinct regions": KpiDef("Distinct Regions", "distinct", column="region", description="Count of distinct region values."),
 }
 
 _ALIASES = {
-    "total gross revenue": "total revenue",
-    "gross revenue": "total revenue",
-    "revenue": "total revenue",
-    "total cost": "total cost",
-    "cost": "total cost",
-    "units": "total units",
-    "avg units": "average units",
-    "count": "row count",
-    "margin %": "gross margin",
-    "margin": "gross margin",
+    "total gross revenue": "total revenue", "gross revenue": "total revenue", "revenue": "total revenue",
+    "cost": "total cost", "units": "total units", "avg units": "average units", "count": "row count",
+    "margin %": "gross margin", "margin": "gross margin", "var": "variance", "variance pct": "variance %",
+    "actual": "total actual", "budget": "total budget", "regions": "distinct regions",
 }
 
 
@@ -52,7 +45,6 @@ def _norm(text: str) -> str:
 
 
 def _find_column(logical: Optional[str], columns: Sequence[str]) -> Optional[str]:
-    """Match a logical name (e.g. 'revenue') to a real column, ignoring case, spaces and underscores."""
     if not logical:
         return None
     target = _norm(logical)
@@ -69,7 +61,7 @@ def _find_column(logical: Optional[str], columns: Sequence[str]) -> Optional[str
 class ResolvedKpi:
     requested: str
     definition: KpiDef
-    columns: Dict[str, str]   # logical -> actual column name
+    columns: Dict[str, str]
 
 
 @dataclass
@@ -78,27 +70,29 @@ class KpiResolution:
     unmatched: List[str]
 
 
+def _needed(d: KpiDef) -> List[str]:
+    return [x for x in (d.column, d.numerator, d.denominator, d.actual, d.budget) if x]
+
+
 def resolve_kpis(requested: Sequence[str], columns: Sequence[str]) -> KpiResolution:
     resolved: List[ResolvedKpi] = []
     unmatched: List[str] = []
     for raw in requested:
-        key = _norm(raw)
-        key = _ALIASES.get(key, key)
-        definition = CATALOG.get(key)
-        if definition is None:
+        key = _ALIASES.get(_norm(raw), _norm(raw))
+        d = CATALOG.get(key)
+        if d is None:
             unmatched.append(raw)
             continue
         mapping: Dict[str, str] = {}
-        needed = [definition.column, definition.numerator, definition.denominator]
         ok = True
-        for logical in filter(None, needed):
+        for logical in _needed(d):
             actual = _find_column(logical, columns)
             if actual is None:
                 ok = False
                 break
             mapping[logical] = actual
         if ok:
-            resolved.append(ResolvedKpi(raw, definition, mapping))
+            resolved.append(ResolvedKpi(raw, d, mapping))
         else:
-            unmatched.append(f"{raw} (needs column matching {needed})")
+            unmatched.append(f"{raw} (needs columns: {_needed(d)})")
     return KpiResolution(resolved, unmatched)

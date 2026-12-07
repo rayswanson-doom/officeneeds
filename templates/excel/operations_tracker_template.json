@@ -1,6 +1,6 @@
 {
   "template_name": "operations_tracker",
-  "description": "Operational log with status validation and an IF flag for overdue items.",
+  "description": "Operational log with status validation and an IF flag for items below target.",
   "target_table": {
     "sheet_name": "Ops_Tracker",
     "columns": ["Date", "Item", "Status", "Units", "Target_Units"],
@@ -14,6 +14,6 @@
   "formulas": [
     {"target_column": "Below_Target", "formula_type": "if",
      "expression": "=IF({Units}<{Target_Units},\"Yes\",\"No\")"},
-    {"target_column": "Count_Closed", "formula_type": "count", "bindings": {"column": "Units"}}
+    {"target_column": "Count_Units", "formula_type": "count", "bindings": {"column": "Units"}}
   ]
 }

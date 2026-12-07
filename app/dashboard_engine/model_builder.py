@@ -35,7 +35,7 @@ class DashboardModel:
 def _format(value: Optional[float], kind: str) -> str:
     if value is None:
         return "n/a"
-    if kind in {"margin"}:
+        if kind in {"margin", "variance_pct"}:
         return f"{value * 100:,.1f}%"
     if kind == "count":
         return f"{int(value):,}"
@@ -46,17 +46,23 @@ def _compute(df: pd.DataFrame, k: ResolvedKpi) -> Optional[float]:
     d = k.definition
     if d.kind == "count":
         return float(len(df))
+    if d.kind == "distinct":
+        return float(df[k.columns[d.column]].dropna().nunique())
     if d.kind == "sum":
         return float(df[k.columns[d.column]].sum())
     if d.kind == "average":
-        series = df[k.columns[d.column]].dropna()
-        return float(series.mean()) if len(series) else None
-        if d.kind == "margin":
+        s = df[k.columns[d.column]].dropna()
+        return float(s.mean()) if len(s) else None
+    if d.kind == "margin":
         num = float(df[k.columns[d.numerator]].sum())
         den = float(df[k.columns[d.denominator]].sum())
-        if num == 0:
-            return None
-        return (num - den) / num
+        return None if num == 0 else (num - den) / num
+    if d.kind == "variance":
+        return float(df[k.columns[d.actual]].sum() - df[k.columns[d.budget]].sum())
+    if d.kind == "variance_pct":
+        b = float(df[k.columns[d.budget]].sum())
+        a = float(df[k.columns[d.actual]].sum())
+        return None if b == 0 else (a - b) / b
     raise ValueError(f"Unknown KPI kind '{d.kind}'.")
 
 
@@ -100,7 +106,9 @@ def build_chart(df: pd.DataFrame, title: str) -> Optional[ChartSeries]:
         return ChartSeries(title, "line", list(grouped.index), [float(v) for v in grouped.values])
 
     if "breakdown" in lower or "bar" in lower or "category" in lower:
-        text_cols = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]
+                text_cols = [c for c in df.columns
+                     if not pd.api.types.is_numeric_dtype(df[c])
+                     and not pd.api.types.is_datetime64_any_dtype(df[c])]
         if not text_cols:
             return None
         grouped = df.groupby(text_cols[0])[value_col].sum().sort_values(ascending=False)

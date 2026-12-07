@@ -1,0 +1,6 @@
+{
+  "name": "data_storyteller", "background": "111827", "surface": "1F2937", "text": "F9FAFB",
+  "muted": "9CA3AF", "accent": "F97316", "accent_2": "22D3EE", "positive": "A3E635", "negative": "FB7185",
+  "title_font": "Calibri", "body_font": "Calibri", "dark": true,
+  "chart_palette": ["F97316", "22D3EE", "A3E635", "E879F9", "FB7185"]
+}

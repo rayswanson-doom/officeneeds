@@ -1,0 +1,6 @@
+{
+  "name": "editorial_light", "background": "FAFAF7", "surface": "FFFFFF", "text": "1C1917",
+  "muted": "78716C", "accent": "1D4ED8", "accent_2": "B45309", "positive": "15803D", "negative": "B91C1C",
+  "title_font": "Georgia", "body_font": "Calibri", "dark": false,
+  "chart_palette": ["1D4ED8", "B45309", "15803D", "7C3AED", "B91C1C"]
+}

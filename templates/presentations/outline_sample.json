@@ -1,0 +1,45 @@
+{
+  "title": "Sales Performance Review",
+  "subtitle": "Q1 2026 - Regional results and next steps",
+  "author": "Operations Analytics",
+  "theme": "modern_executive",
+  "slides": [
+    {"type": "title", "notes": "Open with the scope: three regions, one quarter."},
+    {"type": "agenda", "title": "Agenda", "bullets": ["Headline numbers", "Regional trend", "Margin and variance", "Process to fix", "Next steps"]},
+    {"type": "kpi", "title": "Headline numbers", "kpis": [
+        {"label": "Total revenue", "value": "$4,080", "delta": "+6.2%"},
+        {"label": "Total cost", "value": "$2,680", "delta": "-1.8%"},
+        {"label": "Gross margin", "value": "34.3%", "delta": "+2.1 pts"}
+      ],
+      "bullets": ["Revenue ahead of prior quarter", "Margin improved on lower direct cost"],
+      "notes": "Read the three numbers, then pause before the trend."},
+    {"type": "data", "title": "Monthly revenue trend", "chart": "line", "series_name": "Revenue",
+      "labels": ["Jan", "Feb", "Mar"], "values": [2400, 1680, 2040],
+      "bullets": ["February dip tracks the Stapler and Paper orders", "March recovered"],
+      "notes": "Native chart: data can be edited in PowerPoint."},
+    {"type": "data", "title": "Revenue by region", "chart": "bar", "series_name": "Revenue",
+      "labels": ["North", "South", "East", "West"], "values": [2880, 1560, 800, 1080],
+      "notes": "Bar chart, native and editable."},
+    {"type": "comparison", "title": "Budget vs actual", "notes": "Left is the plan, right is what happened.",
+      "left": {"heading": "Budget", "bullets": ["North 4,100", "South 3,050", "Total 7,150"]},
+      "right": {"heading": "Actual", "bullets": ["North 4,520", "South 3,060", "Total 7,580"]}},
+    {"type": "process", "title": "Order-to-cash process", "steps": [
+        {"label": "Order", "detail": "Received by email or portal"},
+        {"label": "Pick", "detail": "Warehouse confirms stock"},
+        {"label": "Invoice", "detail": "Issued within 24 hours"},
+        {"label": "Collect", "detail": "Net 30 terms"}
+      ], "notes": "Walk the flow; name the step where delays happen most."},
+    {"type": "timeline", "title": "Rollout plan", "steps": [
+        {"label": "Jan", "detail": "Data cleaned"},
+        {"label": "Feb", "detail": "Dashboard live"},
+        {"label": "Mar", "detail": "Regional review"},
+        {"label": "Apr", "detail": "Targets reset"}
+      ]},
+    {"type": "takeaways", "title": "Key takeaways", "bullets": [
+        "Revenue is ahead of plan in North",
+        "South margin needs a cost review",
+        "Ops tracker shows two overdue items"
+      ], "notes": "Three points, no more."},
+    {"type": "closing", "title": "Thank you", "subtitle": "Questions and discussion", "bullets": ["Owner: Operations Analytics"]}
+  ]
+}

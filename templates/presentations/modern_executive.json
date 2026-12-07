@@ -1,0 +1,6 @@
+{
+  "name": "modern_executive", "background": "0F172A", "surface": "1E293B", "text": "E2E8F0",
+  "muted": "94A3B8", "accent": "38BDF8", "accent_2": "A78BFA", "positive": "34D399", "negative": "F87171",
+  "title_font": "Calibri", "body_font": "Calibri", "dark": true,
+  "chart_palette": ["38BDF8", "A78BFA", "34D399", "FBBF24", "F87171"]
+}
