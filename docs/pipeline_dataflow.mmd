@@ -1,0 +1,12 @@
+flowchart TD
+    A["Source: SQLite / Excel-CSV / TXT"] --> B["Requirement & Source Wizard (app/wizard.py)"]
+    B --> C["Validated Pipeline Spec (app/spec_schema.py)"]
+    C --> P["Section 1 Pipeline (app/pipeline.py)"]
+    P --> I["Ingestion: sql / excel / txt loaders"]
+    I --> S["Schema Shaper: select, dedup, fill, rename"]
+    S --> F["Formula Builder: row + aggregate"]
+    F --> X["Workbook Exporter: Processed, Summary, Audit"]
+    X --> O1["output/*.xlsx"]
+    C --> D2["Section 2: Dashboard + DAX (planned)"]
+    C --> D3["Section 3: PPTX (planned)"]
+    O1 --> E["OfficeNeeds.exe (PyInstaller, offline)"]

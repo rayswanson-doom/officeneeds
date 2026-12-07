@@ -1,0 +1,24 @@
+{
+  "source": {
+    "source_type": "excel",
+    "path": "sample_data/sales.xlsx",
+    "query_or_sheet_or_delimiter": "Sales"
+  },
+  "target_table": {
+    "sheet_name": "Processed_Data",
+    "columns": ["Date", "Region", "Product", "Units", "Revenue", "Cost"],
+    "renames": {"Revenue": "Gross_Revenue"},
+    "deduplicate_by": ["Date", "Region", "Revenue"],
+    "fill_missing_strategy": "zero_or_empty"
+  },
+  "formulas": [
+    {"target_column": "Net_Profit", "formula_type": "custom", "expression": "={Gross_Revenue}-{Cost}"},
+    {"target_column": "Unit_Price", "formula_type": "custom", "expression": "=IF({Units}>0,{Gross_Revenue}/{Units},0)"},
+    {"target_column": "Total_Gross_Revenue", "formula_type": "sum", "expression": "{Gross_Revenue}"},
+    {"target_column": "Average_Units", "formula_type": "average", "expression": "Units"}
+  ],
+  "dashboard": {"enabled": true, "title": "Sales Dashboard", "theme": "executive_dark",
+                "kpis": [], "charts": [], "require_full_dax_and_logic_doc": true},
+  "presentation": {"enabled": true, "title": "Sales Deck", "template_name": "modern_executive",
+                   "slide_topics": [], "include_custom_visuals": true}
+}

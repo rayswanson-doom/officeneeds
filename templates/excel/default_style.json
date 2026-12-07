@@ -1,0 +1,10 @@
+{
+  "font_name": "Calibri",
+  "font_size": 11,
+  "header_fill": "1F4E78",
+  "header_font_color": "FFFFFF",
+  "header_bold": true,
+  "zebra_fill": "F2F2F2",
+  "number_format": "#,##0.00",
+  "date_format": "yyyy-mm-dd"
+}
