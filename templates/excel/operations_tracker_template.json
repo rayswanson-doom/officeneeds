@@ -1,0 +1,19 @@
+{
+  "template_name": "operations_tracker",
+  "description": "Operational log with status validation and an IF flag for overdue items.",
+  "target_table": {
+    "sheet_name": "Ops_Tracker",
+    "columns": ["Date", "Item", "Status", "Units", "Target_Units"],
+    "renames": {},
+    "types": {"Date": "date", "Item": "text", "Status": "text", "Units": "integer", "Target_Units": "integer"},
+    "deduplicate_by": ["Date", "Item"],
+    "fill_missing_strategy": "zero_or_empty",
+    "validations": {"Status": ["Open", "In Progress", "Closed"]},
+    "protect_sheet": false
+  },
+  "formulas": [
+    {"target_column": "Below_Target", "formula_type": "if",
+     "expression": "=IF({Units}<{Target_Units},\"Yes\",\"No\")"},
+    {"target_column": "Count_Closed", "formula_type": "count", "bindings": {"column": "Units"}}
+  ]
+}

@@ -18,5 +18,6 @@ def load_source(source: SourceConfig) -> pd.DataFrame:
     if kind == "excel":
         return load_excel(source.path, arg)
     if kind == "txt":
-        return load_txt(source.path, arg or "auto")
+        mode, _, rest = (arg or "auto").partition(":")
+        return load_txt(source.path, mode if rest else "auto", rest if rest else arg)
     raise ValueError(f"Unsupported source_type '{source.source_type}'.")

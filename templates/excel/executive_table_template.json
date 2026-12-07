@@ -1,0 +1,21 @@
+{
+  "template_name": "executive_table",
+  "description": "Summary table for executive review: totals and margin, banded rows.",
+  "target_table": {
+    "sheet_name": "Executive_Table",
+    "columns": ["Date", "Region", "Product", "Units", "Revenue", "Cost"],
+    "renames": {"Revenue": "Gross_Revenue"},
+    "types": {"Date": "date", "Region": "text", "Product": "text",
+              "Units": "integer", "Revenue": "decimal", "Cost": "decimal"},
+    "deduplicate_by": ["Date", "Region", "Product"],
+    "fill_missing_strategy": "zero_or_empty",
+    "validations": {"Region": ["North", "South", "East", "West"]},
+    "protect_sheet": false
+  },
+  "formulas": [
+    {"target_column": "Net_Profit", "formula_type": "custom", "expression": "={Gross_Revenue}-{Cost}"},
+    {"target_column": "Margin", "formula_type": "margin", "bindings": {"revenue": "Gross_Revenue", "cost": "Cost"}},
+    {"target_column": "Total_Gross_Revenue", "formula_type": "total", "bindings": {"column": "Gross_Revenue"}},
+    {"target_column": "Average_Units", "formula_type": "average", "bindings": {"column": "Units"}}
+  ]
+}

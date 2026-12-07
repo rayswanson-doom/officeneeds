@@ -1,0 +1,20 @@
+{
+  "template_name": "financial_model",
+  "description": "Budget vs actual with variance, variance %, and period growth.",
+  "target_table": {
+    "sheet_name": "Financial_Model",
+    "columns": ["Date", "Region", "Budget", "Actual"],
+    "renames": {},
+    "types": {"Date": "date", "Region": "text", "Budget": "decimal", "Actual": "decimal"},
+    "deduplicate_by": [],
+    "fill_missing_strategy": "zero_or_empty",
+    "validations": {},
+    "protect_sheet": true
+  },
+  "formulas": [
+    {"target_column": "Variance", "formula_type": "variance", "bindings": {"actual": "Actual", "budget": "Budget"}},
+    {"target_column": "Variance_Pct", "formula_type": "variance_pct", "bindings": {"actual": "Actual", "budget": "Budget"}},
+    {"target_column": "Actual_Growth", "formula_type": "growth", "bindings": {"value": "Actual"}},
+    {"target_column": "Total_Actual", "formula_type": "total", "bindings": {"column": "Actual"}}
+  ]
+}

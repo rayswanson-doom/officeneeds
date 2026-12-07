@@ -112,3 +112,27 @@ def resolve_formula(rule: FormulaRule, columns: Sequence[str], n_rows: int, shee
     if ftype in AGG_FUNCS:
         return _resolve_aggregate(target, ftype, expr, letters, n_rows, sheet_name)
     return _resolve_row(target, ftype, expr, letters, n_rows, sheet_name)
+
+def resolve_prebuilt(target: str, rule_key: str, bindings: dict, columns, n_rows: int, sheet_name: str):
+    """Resolve a pre-built rule. `bindings` maps rule parameter names to source column names."""
+    from app.excel_engine.formula_library import AGGREGATE_RULES, ROW_RULES, aggregate_formula, row_formulas
+
+    letters = column_letters(columns)
+    if rule_key in AGGREGATE_RULES:
+        src = bindings.get("column")
+        if src not in letters:
+            raise FormulaError(f"Aggregate '{target}' needs a valid column binding; got {src!r}.")
+        col_idx = list(columns).index(src) + 1
+        last = FIRST_DATA_ROW + n_rows - 1
+        formula = aggregate_formula(rule_key, sheet_name, col_idx, FIRST_DATA_ROW, last)
+        return ResolvedFormula(target, rule_key, "aggregate", str(bindings), [formula], sheet_name)
+    if rule_key in ROW_RULES:
+        cols = {}
+        for param in ROW_RULES[rule_key].params:
+            src = bindings.get(param)
+            if src not in letters:
+                raise FormulaError(f"Rule '{rule_key}' for '{target}' needs '{param}' bound to a column; got {src!r}.")
+            cols[param] = letters[src]
+        formulas = row_formulas(rule_key, cols, FIRST_DATA_ROW, FIRST_DATA_ROW + n_rows - 1)
+        return ResolvedFormula(target, rule_key, "row", str(bindings), formulas, sheet_name)
+    raise FormulaError(f"Unknown pre-built rule '{rule_key}'.")
