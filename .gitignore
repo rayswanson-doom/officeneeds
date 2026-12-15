@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# PyInstaller
+build/
+dist/
+
+# Generated outputs
+output/
+build_logs/
+build_verify_output/
+
+# Generated sample data (tools/make_sample_data.py recreates these)
+sample_data/sales.xlsx
+sample_data/sales.sqlite
+sample_data/sales.txt
+sample_data/sales_fixed.txt
+sample_data/budget.xlsx
+
+# Editors and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
