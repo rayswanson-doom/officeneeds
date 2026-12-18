@@ -76,6 +76,23 @@ def _print_workbook(rep) -> None:
         print("Summary metrics:", ", ".join(rep.aggregate_targets))
 
 
+def _pause_if_interactive() -> None:
+    """Only pause when a person can actually press Enter.
+
+    Scripts, CI, and the verification step run the .exe with no terminal input,
+    so they must never wait for a keypress.
+    """
+    if not getattr(sys, "frozen", False):
+        return
+    stdin = sys.stdin
+    if stdin is None or not stdin.isatty():
+        return
+    try:
+        input("\nPress Enter to close...")
+    except EOFError:
+        pass
+
+
 # ---------- commands ----------
 
 def cmd_wizard(args) -> int:
@@ -242,6 +259,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     if not argv:
         parser.print_help()
+        _pause_if_interactive()
         return 0
     args = parser.parse_args(argv)
     try:
@@ -249,8 +267,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     except USER_ERRORS as exc:
         print(f"\nError: {exc}", file=sys.stderr)
         code = 1
-    if getattr(sys, "frozen", False) and sys.stdin and sys.stdin.isatty():
-        input("\nPress Enter to close...")
+    _pause_if_interactive()
     return code
 
 
