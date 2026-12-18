@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence
+from typing import List, Optional, Sequence
 
 import pandas as pd
 
@@ -35,7 +35,7 @@ class DashboardModel:
 def _format(value: Optional[float], kind: str) -> str:
     if value is None:
         return "n/a"
-        if kind in {"margin", "variance_pct"}:
+    if kind in {"margin", "variance_pct"}:
         return f"{value * 100:,.1f}%"
     if kind == "count":
         return f"{int(value):,}"
@@ -60,17 +60,22 @@ def _compute(df: pd.DataFrame, k: ResolvedKpi) -> Optional[float]:
     if d.kind == "variance":
         return float(df[k.columns[d.actual]].sum() - df[k.columns[d.budget]].sum())
     if d.kind == "variance_pct":
-        b = float(df[k.columns[d.budget]].sum())
         a = float(df[k.columns[d.actual]].sum())
+        b = float(df[k.columns[d.budget]].sum())
         return None if b == 0 else (a - b) / b
     raise ValueError(f"Unknown KPI kind '{d.kind}'.")
 
 
 def build_kpis(df: pd.DataFrame, resolution: KpiResolution) -> List[KpiValue]:
-    out = []
+    out: List[KpiValue] = []
     for k in resolution.resolved:
         value = _compute(df, k)
-        out.append(KpiValue(k.definition.name, value, _format(value, k.definition.kind), k.definition.description))
+        out.append(KpiValue(
+            name=k.definition.name,
+            value=value,
+            formatted=_format(value, k.definition.kind),
+            description=k.definition.description,
+        ))
     return out
 
 
@@ -86,9 +91,9 @@ def _find_one(columns: Sequence[str], hint: str) -> Optional[str]:
 
 
 def build_chart(df: pd.DataFrame, title: str) -> Optional[ChartSeries]:
-    """Chart spec from the title. Recognized forms:
-    'Monthly Trend'      -> sum of the first numeric column by month (needs a date column)
-    'Category Bar'/'X Breakdown' -> sum of first numeric column by the first text column
+    """Recognized titles:
+    'Monthly Trend'                  -> sum of the first numeric column by calendar month
+    'Category Bar' / '... Breakdown' -> sum of the first numeric column by the first text column
     Anything else returns None and is reported as unmatched.
     """
     lower = title.lower()
@@ -102,23 +107,33 @@ def build_chart(df: pd.DataFrame, title: str) -> Optional[ChartSeries]:
         if date_col is None:
             return None
         dates = pd.to_datetime(df[date_col], errors="coerce")
-        grouped = df.assign(_period=dates.dt.to_period("M").astype(str)).groupby("_period")[value_col].sum()
+        grouped = (
+            df.assign(_period=dates.dt.to_period("M").astype(str))
+            .groupby("_period")[value_col]
+            .sum()
+        )
         return ChartSeries(title, "line", list(grouped.index), [float(v) for v in grouped.values])
 
     if "breakdown" in lower or "bar" in lower or "category" in lower:
-                text_cols = [c for c in df.columns
-                     if not pd.api.types.is_numeric_dtype(df[c])
-                     and not pd.api.types.is_datetime64_any_dtype(df[c])]
+        text_cols = [
+            c for c in df.columns
+            if not pd.api.types.is_numeric_dtype(df[c])
+            and not pd.api.types.is_datetime64_any_dtype(df[c])
+        ]
         if not text_cols:
             return None
         grouped = df.groupby(text_cols[0])[value_col].sum().sort_values(ascending=False)
-        return ChartSeries(title, "bar", [str(i) for i in grouped.index], [float(v) for v in grouped.values])
+        return ChartSeries(title, "bar", [str(i) for i in grouped.index],
+                           [float(v) for v in grouped.values])
 
     return None
 
 
 def build_dashboard(df: pd.DataFrame, resolution: KpiResolution, chart_titles: Sequence[str]) -> DashboardModel:
-    model = DashboardModel(kpis=build_kpis(df, resolution), unmatched_kpis=list(resolution.unmatched))
+    model = DashboardModel(
+        kpis=build_kpis(df, resolution),
+        unmatched_kpis=list(resolution.unmatched),
+    )
     for title in chart_titles:
         series = build_chart(df, title)
         if series is None:
