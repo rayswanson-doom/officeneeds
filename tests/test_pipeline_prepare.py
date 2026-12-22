@@ -30,7 +30,7 @@ def test_prepare_table_applies_dedup_renames_and_types():
         "Units": ["1,200", "1,200"], "Revenue": ["$10.5", "$10.5"], "Cost": ["1", "1"],
     })
     spec = _spec(target_extra={
-        "types": {"Date": "date", "Units": "integer", "Revenue": "decimal", "Cost": "decimal"},
+        "types": {"Date": "date", "Units": "integer", "Gross_Revenue": "decimal", "Cost": "decimal"},
         "deduplicate_by": ["Date", "Region", "Revenue"],
     })
     out = prepare_table(spec, raw=raw)

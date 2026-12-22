@@ -6,7 +6,7 @@
     "columns": ["Date", "Region", "Product", "Units", "Revenue", "Cost"],
     "renames": {"Revenue": "Gross_Revenue"},
     "types": {"Date": "date", "Region": "text", "Product": "text",
-              "Units": "integer", "Revenue": "decimal", "Cost": "decimal"},
+              "Units": "integer", "Gross_Revenue": "decimal", "Cost": "decimal"},
     "deduplicate_by": ["Date", "Region", "Product"],
     "fill_missing_strategy": "zero_or_empty",
     "validations": {"Region": ["North", "South", "East", "West"]},

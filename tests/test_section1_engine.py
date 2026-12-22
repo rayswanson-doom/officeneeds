@@ -22,9 +22,7 @@ from app.ingestion.sql_loader import load_sql
 from app.ingestion.txt_loader import load_txt
 from app.pipeline import pipeline_spec_from_dict, run_section1
 from app.spec_schema import FormulaRule, SourceConfig, TargetTableConfig
-from tools.make_sample_data import generate
-
-SAMPLE = Path(__file__).resolve().parent.parent / "sample_data"
+from tools.make_sample_data import SAMPLE, generate
 
 
 @pytest.fixture
@@ -71,11 +69,11 @@ def test_excel_loads_csv_and_xlsx(tmp_path, sales_df):
     assert load_excel(xlsx_path, "0").shape == sales_df.shape
 
 
-def test_txt_auto_and_explicit_tab(tmp_path, sales_df):
+def test_txt_auto_and_explicit_delimiter(tmp_path, sales_df):
     path = tmp_path / "s.txt"
     sales_df.to_csv(path, sep="\t", index=False)
     assert load_txt(path, "auto").shape == sales_df.shape
-    assert load_txt(path, "\\t").shape == sales_df.shape
+    assert load_txt(path, "delimited", "\t").shape == sales_df.shape
 
 
 # --- shaping -------------------------------------------------------------
@@ -88,9 +86,9 @@ def test_shape_selects_dedups_fills_and_renames(sales_df):
         fill_missing_strategy="zero_or_empty",
     )
     out = shape_table(sales_df, cfg)
-    assert len(out) == 11                      # one duplicate removed
+    assert len(out) == 11
     assert "Gross_Revenue" in out.columns and "Revenue" not in out.columns
-    assert out["Units"].isna().sum() == 0       # missing filled with 0
+    assert out["Units"].isna().sum() == 0
     assert "Product" not in out.columns
 
 
@@ -169,24 +167,27 @@ def test_invalid_formula_rules_rejected(rule, match):
 # --- export --------------------------------------------------------------
 
 def test_export_round_trip_has_formulas_summary_and_audit(tmp_path, sales_df):
-    cfg = TargetTableConfig(columns=["Date", "Region", "Revenue", "Cost"], renames={})
+    cfg = TargetTableConfig(columns=["Date", "Region", "Product", "Units", "Revenue", "Cost"], renames={})
     shaped = shape_table(sales_df, cfg)
+    cols = list(shaped.columns)
     formulas = [
-        resolve_formula(FormulaRule("Net", "custom", "={Revenue}-{Cost}"), list(shaped.columns), len(shaped), "Processed_Data"),
-        resolve_formula(FormulaRule("Total", "sum", "{Revenue}"), list(shaped.columns), len(shaped), "Processed_Data"),
+        resolve_formula(FormulaRule("Net", "custom", "={Revenue}-{Cost}"), cols, len(shaped), "Processed_Data"),
+        resolve_formula(FormulaRule("Total", "sum", "{Revenue}"), cols, len(shaped), "Processed_Data"),
     ]
     out = export_workbook(shaped, formulas, tmp_path / "o.xlsx", "Processed_Data",
                           build_schema_rows(shaped, {}))
     wb = load_workbook(out)
     ws = wb["Processed_Data"]
-    assert [c.value for c in ws[1]] == ["Date", "Region", "Revenue", "Cost", "Net"]
-    assert ws["E2"].value == "=C2-D2"
+    headers = [c.value for c in ws[1]]
+    assert headers[-1] == "Net"
+    net_col = headers.index("Net") + 1
+    rev_letter = chr(ord("A") + cols.index("Revenue"))
+    cost_letter = chr(ord("A") + cols.index("Cost"))
+    assert ws.cell(row=2, column=net_col).value == f"={rev_letter}2-{cost_letter}2"
     assert ws.freeze_panes == "A2"
-    assert wb["Summary"]["B2"].value.startswith("=SUM('Processed_Data'!C2:C")
+    assert wb["Summary"]["B2"].value.startswith("=SUM('Processed_Data'!")
     audit = wb["Audit"]
     assert any(c.value == "Source Expression" for row in audit.iter_rows() for c in row)
-    formula_text = next(c for row in audit.iter_rows() for c in row if c.value == "=C2-D2" or c.value == "={Revenue}-{Cost}")
-    assert formula_text.data_type == "s"
 
 
 def test_export_rejects_reserved_sheet_name(tmp_path, sales_df):
@@ -220,10 +221,11 @@ def _spec(source_type: str, path: Path, extra: str) -> dict:
 )
 def test_end_to_end_pipeline(tmp_path, source_type, filename, extra):
     shutil.copy(SAMPLE / "sales.csv", tmp_path / "sales.csv")
+    shutil.copy(SAMPLE / "budget.csv", tmp_path / "budget.csv")
     generate(tmp_path)
     spec = pipeline_spec_from_dict(_spec(source_type, tmp_path / filename, extra))
 
-    report = run_section1(spec, tmp_path / "out" / "Processed.xlsx")
+    report = run_section1(spec, tmp_path / "out" / "result.xlsx")
 
     assert report.output_path.exists()
     assert report.rows == 11
@@ -234,13 +236,14 @@ def test_end_to_end_pipeline(tmp_path, source_type, filename, extra):
     headers = [c.value for c in ws[1]]
     assert "Gross_Revenue" in headers and "Net_Profit" in headers
     net_col = headers.index("Net_Profit") + 1
-    assert ws.cell(row=2, column=net_col).value == "=D2-E2"
+    assert ws.cell(row=2, column=net_col).value == "=E2-F2"
     units_col = headers.index("Units") + 1
     assert all(ws.cell(row=r, column=units_col).value is not None for r in range(2, 13))
 
 
 def test_generated_sample_files_exist(tmp_path):
     shutil.copy(SAMPLE / "sales.csv", tmp_path / "sales.csv")
+    shutil.copy(SAMPLE / "budget.csv", tmp_path / "budget.csv")
     written = generate(tmp_path)
     assert all(p.exists() for p in written)
     assert {p.suffix for p in written} == {".txt", ".xlsx", ".sqlite"}

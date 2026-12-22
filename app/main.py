@@ -76,6 +76,23 @@ def _print_workbook(rep) -> None:
         print("Summary metrics:", ", ".join(rep.aggregate_targets))
 
 
+def _pause_if_interactive() -> None:
+    """Only pause when a person can actually press Enter.
+
+    Scripts, CI, and the verification step run the .exe with no terminal input,
+    so they must never wait for a keypress.
+    """
+    if not getattr(sys, "frozen", False):
+        return
+    stdin = sys.stdin
+    if stdin is None or not stdin.isatty():
+        return
+    try:
+        input("\nPress Enter to close...")
+    except EOFError:
+        pass
+
+
 # ---------- commands ----------
 
 def cmd_wizard(args) -> int:
@@ -149,110 +166,3 @@ def cmd_run_dashboard(args) -> int:
 
 
 def cmd_run_pptx(args) -> int:
-    outline_path = resolve_input(args.outline or "templates/presentations/outline_sample.json")
-    raw = json.loads(outline_path.read_text(encoding="utf-8"))
-    out = args.out or "output/demo_deck.pptx"
-    assets = _out(args.assets) if args.assets else None
-    rep = run_section3(raw, _out(out), assets)
-    print(f"Deck: {rep.deck_path} ({rep.slide_count} slides, theme {rep.theme})")
-    return 0
-
-
-def cmd_generate_samples(args) -> int:
-    from tools.make_sample_data import generate
-    for path in generate(app_dir() / "sample_data"):
-        print(f"Generated {path}")
-    return 0
-
-
-def cmd_selfcheck(args) -> int:
-    """Run inside the bundle: confirms every required resource is packed and readable."""
-    missing = []
-    for parts in REQUIRED_RESOURCES:
-        ok = resource_path(*parts).exists()
-        print(f"{'OK     ' if ok else 'MISSING'} {'/'.join(parts)}")
-        if not ok:
-            missing.append("/".join(parts))
-    if missing:
-        raise FileNotFoundError(f"Missing bundled resources: {missing}")
-    print("Bundle self-check passed.")
-    return 0
-
-
-# ---------- parser ----------
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="OfficeNeeds", description="Offline Excel, dashboard and deck generator.")
-    sub = parser.add_subparsers(dest="cmd")
-
-    w = sub.add_parser("wizard", help="Answer questions, save a spec, build the workbook")
-    w.add_argument("--spec-out", default="output/pipeline_spec.json")
-    w.add_argument("--out", default="output/Processed_Data.xlsx")
-    w.set_defaults(func=cmd_wizard)
-
-    for name in ("run", "run-excel"):
-        r = sub.add_parser(name, help="Workflow A: build the .xlsx from a spec file or --demo")
-        r.add_argument("--spec")
-        r.add_argument("--demo", action="store_true")
-        r.add_argument("--out")
-        r.set_defaults(func=cmd_run_excel)
-
-    t = sub.add_parser("template", help="Build the .xlsx from a bundled template")
-    t.add_argument("name", choices=TEMPLATE_NAMES)
-    t.add_argument("--source-type", required=True, choices=["sql", "excel", "txt"])
-    t.add_argument("--path", required=True)
-    t.add_argument("--extra", default="")
-    t.add_argument("--out")
-    t.set_defaults(func=cmd_template)
-
-    for name in ("dashboard", "run-dashboard"):
-        d = sub.add_parser(name, help="Workflow B: dashboard HTML + DAX/logic/relationship docs")
-        d.add_argument("--spec")
-        d.add_argument("--demo", action="store_true")
-        d.add_argument("--out-dir", default="output")
-        d.add_argument("--stem", default="dashboard")
-        d.add_argument("--layout", default="executive_command_grid")
-        d.add_argument("--date-column")
-        d.add_argument("--date-start")
-        d.add_argument("--date-end")
-        d.add_argument("--category", action="append", help="COLUMN=val1,val2 (repeatable)")
-        d.add_argument("--variance-group")
-        d.add_argument("--variance-actual")
-        d.add_argument("--variance-budget")
-        d.set_defaults(func=cmd_run_dashboard)
-
-    for name in ("deck", "run-pptx"):
-        p = sub.add_parser(name, help="Workflow C: .pptx deck from an outline JSON")
-        p.add_argument("--outline")
-        p.add_argument("--demo", action="store_true", help="Use the bundled sample outline (default)")
-        p.add_argument("--out")
-        p.add_argument("--assets")
-        p.set_defaults(func=cmd_run_pptx)
-
-    g = sub.add_parser("generate-samples", help="Regenerate sample_data/ from sales.csv and budget.csv (dev)")
-    g.set_defaults(func=cmd_generate_samples)
-
-    s = sub.add_parser("selfcheck", help="Verify bundled resources are present")
-    s.set_defaults(func=cmd_selfcheck)
-    return parser
-
-
-def main(argv: Optional[List[str]] = None) -> int:
-    argv = sys.argv[1:] if argv is None else list(argv)
-    parser = build_parser()
-    if not argv:
-        parser.print_help()
-        return 0
-    args = parser.parse_args(argv)
-    try:
-        code = args.func(args)
-    except USER_ERRORS as exc:
-        print(f"\nError: {exc}", file=sys.stderr)
-        code = 1
-    if getattr(sys, "frozen", False) and sys.stdin and sys.stdin.isatty():
-        input("\nPress Enter to close...")
-    return code
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

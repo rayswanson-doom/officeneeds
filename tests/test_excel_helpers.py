@@ -12,7 +12,7 @@ from app.excel_engine.excel_helpers import (
 def test_sum_average_count_ranges_are_absolute():
     assert sum_range("Processed_Data", 3, 2, 12) == "=SUM('Processed_Data'!$C$2:$C$12)"
     assert average_range("", 4, 2, 9) == "=AVERAGE($D$2:$D$9)"
-    assert count_range("Data", 1, 2, 5) == "=COUNT(Data!$A$2:$A$5)"
+    assert count_range("Data", 1, 2, 5) == "=COUNT('Data'!$A$2:$A$5)"
 
 
 def test_range_ref_quotes_sheet_names_with_spaces():

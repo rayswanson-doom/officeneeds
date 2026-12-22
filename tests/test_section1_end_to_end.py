@@ -10,13 +10,15 @@ from openpyxl import load_workbook
 from app.pipeline import pipeline_spec_from_dict, run_section1
 from tools.make_sample_data import SAMPLE, generate
 
+EXPECTED_HEADERS = ["Date", "Region", "Product", "Units", "Gross_Revenue", "Cost", "Net_Profit", "Margin"]
+
 BASE_SPEC = {
     "source": {"source_type": "excel", "path": "", "query_or_sheet_or_delimiter": "Sales"},
     "target_table": {
         "sheet_name": "Processed_Data",
         "columns": ["Date", "Region", "Product", "Units", "Revenue", "Cost"],
         "renames": {"Revenue": "Gross_Revenue"},
-        "types": {"Units": "integer", "Revenue": "decimal", "Cost": "decimal"},
+        "types": {"Units": "integer", "Gross_Revenue": "decimal", "Cost": "decimal"},
         "deduplicate_by": ["Date", "Region", "Revenue"],
         "fill_missing_strategy": "zero_or_empty",
         "validations": {"Region": ["North", "South", "East", "West"]},
@@ -48,15 +50,13 @@ def samples(tmp_path) -> Path:
     return tmp_path
 
 
-def _spec(samples: Path, name: str, source_type: str, extra: str, **overrides):
+def _spec(samples: Path, name: str, source_type: str, extra: str):
     spec = copy.deepcopy(BASE_SPEC)
     spec["source"].update(
         source_type=source_type,
         path=str(samples / name),
         query_or_sheet_or_delimiter=extra,
     )
-    for key, value in overrides.items():
-        spec[key] = value
     return pipeline_spec_from_dict(spec)
 
 
@@ -80,8 +80,7 @@ def test_each_source_type_produces_formula_workbook(samples, source_type, filena
     wb = load_workbook(report.output_path)
     ws = wb["Processed_Data"]
     headers = [c.value for c in ws[1]]
-    assert headers == ["Date", "Region", "Product", "Units", "Gross_Revenue", "Cost",
-                       "Net_Profit", "Margin"]
+    assert headers == EXPECTED_HEADERS
     assert ws["G2"].value == "=E2-F2"
     assert ws["H2"].value == '=IF(E2=0,"",(E2-F2)/E2)'
     assert "Summary" in wb.sheetnames

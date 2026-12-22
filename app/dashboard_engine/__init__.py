@@ -66,6 +66,10 @@ def run_section2(
     rel_errors = validate_relationships(rels)
     if rel_errors:
         raise ValueError("Relationship validation failed: " + "; ".join(rel_errors))
+    statement = "" if rels else (
+        f"Single fact table '{table_name}'. No table-to-table relationships are required: "
+        "every measure aggregates this one table."
+    )
 
     variance_rows = None
     if variance_group and variance_actual and variance_budget:
@@ -78,6 +82,7 @@ def run_section2(
         logic=logic.entries(),
         generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
         extra_notes=[f"Rows in view: {fr.rows_after} of {fr.rows_before}."],
+        relationship_statement=statement,
     )
 
     html_text = render_dashboard(model, cfg.title, layout, cfg.theme, bundle,
